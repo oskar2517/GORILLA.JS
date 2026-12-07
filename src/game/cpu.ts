@@ -30,11 +30,12 @@ function isInsideBuilding(buildings: Building[], x: number, y: number): boolean 
     );
 }
 
-function testThrowCandidate(
-    state: GameState,
-    playerNumber: 0 | 1,
-    candidate: Throw,
-): boolean {
+type SimulationResult =
+    | { kind: "directHit" }
+    | { kind: "drillHit", samples: number }
+    | { kind: "miss" };
+
+function simulateThrowCandidate(state: GameState, playerNumber: 0 | 1, candidate: Throw): SimulationResult {
     const player = state.players[playerNumber];
     const opponent = state.players[1 - playerNumber];
 
@@ -54,6 +55,8 @@ function testThrowCandidate(
         startXPosition += 25;
     }
 
+    let buildingSamples = 0;
+
     /**
      * NOTE: Gravity is always positive, so the banana eventually leaves the
      * screen at the bottom and this loop terminates.
@@ -68,7 +71,7 @@ function testThrowCandidate(
             * (SCREEN_HEIGHT / 350);
 
         if (x >= SCREEN_WIDTH - 10 || x <= 3 || y >= SCREEN_HEIGHT - 3) {
-            return false;
+            return { kind: "miss" };
         }
 
         if (y <= 0) {
@@ -84,10 +87,16 @@ function testThrowCandidate(
             const pixelY = qbasicRound(y + sampleY);
 
             if (isInsideGorilla(opponent, pixelX, pixelY)) {
-                return true;
+                return buildingSamples === 0
+                    ? { kind: "directHit" }
+                    : { kind: "drillHit", samples: buildingSamples };
             }
-            if (isInsideGorilla(player, pixelX, pixelY) || isInsideBuilding(state.buildings, pixelX, pixelY)) {
-                return false;
+            if (isInsideGorilla(player, pixelX, pixelY)) {
+                return { kind: "miss" };
+            }
+
+            if (isInsideBuilding(state.buildings, pixelX, pixelY)) {
+                buildingSamples++;
             }
 
             sampleX += collisionSampleDirection;
@@ -98,13 +107,23 @@ function testThrowCandidate(
 
 /**
  * Maximum error per difficulty. Angle error in degrees,
- * velocity error in percent.
+ * velocity error as a fraction.
  */
 const THROW_ERRORS: Record<CPUDifficulty, Throw> = {
     Easy: { angle: 6, velocity: 0.12 },
     Medium: { angle: 4, velocity: 0.06 },
     Hard: { angle: 2, velocity: 0.03 },
     Impossible: { angle: 0, velocity: 0 },
+};
+
+/**
+ * Chance that a drill throw follows the planned path exactly.
+ */
+const DRILL_ACCURACY: Record<CPUDifficulty, number> = {
+    Easy: 0.2,
+    Medium: 0.4,
+    Hard: 0.65,
+    Impossible: 1,
 };
 
 /**
@@ -141,10 +160,10 @@ function centerThrow(
 
     while (
         maxVelocity < MAX_VELOCITY
-        && testThrowCandidate(state, playerNumber, {
+        && simulateThrowCandidate(state, playerNumber, {
             angle: candidate.angle,
             velocity: maxVelocity + 1,
-        })
+        }).kind === "directHit"
     ) {
         maxVelocity++;
     }
@@ -160,15 +179,33 @@ export function calculateThrow(
     playerNumber: 0 | 1,
     difficulty: CPUDifficulty
 ): Throw {
+    let bestDrillThrow: Throw | null = null;
+    let bestDrillSamples = Number.MAX_SAFE_INTEGER;
+
     for (let velocity = MIN_VELOCITY; velocity <= MAX_VELOCITY; velocity++) {
         for (let angle = MIN_ANGLE; angle <= MAX_ANGLE; angle++) {
             const candidate = { angle, velocity };
-            if (testThrowCandidate(state, playerNumber, candidate)) {
+            const result = simulateThrowCandidate(state, playerNumber, candidate);
+
+            if (result.kind === "directHit") {
                 const centeredCandidate = centerThrow(state, playerNumber, candidate);
 
                 return scaleWithError(centeredCandidate, difficulty);
             }
+
+            if (result.kind === "drillHit" && (bestDrillSamples > result.samples)) {
+                bestDrillThrow = candidate;
+                bestDrillSamples = result.samples;
+            }
         }
+    }
+
+    if (bestDrillThrow !== null) {
+        if (Math.random() < DRILL_ACCURACY[difficulty]) {
+            return bestDrillThrow;
+        }
+
+        return scaleWithError(bestDrillThrow, difficulty);
     }
 
     return FALLBACK_THROW;
