@@ -3,7 +3,23 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./constants";
 import { qbasicRound } from "./runtime";
 import type { Building, GameState, Gorilla } from "./types";
 
-const GORILLA_SIZE = 30;
+interface Hitbox {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+}
+
+/**
+ * Separate hitboxes for the gorilla's head and body.
+ * When treating the entire gorilla as a single rectangle,
+ * many calculated shots would actually miss by going past
+ * their heads and then over their shoulders.
+ */
+const GORILLA_HITBOXES: Hitbox[] = [
+    { left: 10, right: 19, top: 1, bottom: 8 },
+    { left: 3, right: 26, top: 9, bottom: 29 },
+];
 
 const MIN_ANGLE = 1;
 const MAX_ANGLE = 89;
@@ -19,8 +35,10 @@ export interface Throw {
 }
 
 function isInsideGorilla(gorilla: Gorilla, x: number, y: number): boolean {
-    return x >= gorilla.x && x < gorilla.x + GORILLA_SIZE
-        && y >= gorilla.y && y < gorilla.y + GORILLA_SIZE;
+    return GORILLA_HITBOXES.some(hitbox =>
+        x >= gorilla.x + hitbox.left && x <= gorilla.x + hitbox.right
+        && y >= gorilla.y + hitbox.top && y <= gorilla.y + hitbox.bottom
+    );
 }
 
 function isInsideBuilding(buildings: Building[], x: number, y: number): boolean {
