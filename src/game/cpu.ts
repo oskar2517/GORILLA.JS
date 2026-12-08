@@ -22,7 +22,7 @@ const GORILLA_HITBOXES: Hitbox[] = [
 ];
 
 const MIN_ANGLE = 1;
-const MAX_ANGLE = 89;
+const MAX_ANGLE = 85;
 
 const MIN_VELOCITY = 2;
 const MAX_VELOCITY = 200;
