@@ -69,6 +69,8 @@ export function createRemotePlayer(session: MultiplayerSession): Player {
 
 export function createCpuPlayer(difficulty: CPUDifficulty): Player {
     let plannedThrow: Throw;
+    let lastRound = 0;
+    let attempt = 0;
 
     return {
         async synchronize(): Promise<void> { },
@@ -78,13 +80,20 @@ export function createCpuPlayer(difficulty: CPUDifficulty): Player {
 
             switch (intent.kind) {
                 case "angle":
+                    if (lastRound !== intent.state.round) {
+                        lastRound = intent.state.round;
+                        attempt = 0;
+                    }
+
                     plannedThrow = calculateThrow(
                         intent.state,
                         intent.playerNumber,
-                        difficulty
+                        difficulty,
+                        attempt
                     );
                     value = plannedThrow.angle;
-                    
+                    attempt++;
+
                     break;
                 case "velocity":
                     value = plannedThrow.velocity;

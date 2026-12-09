@@ -124,14 +124,26 @@ function simulateThrowCandidate(state: GameState, playerNumber: 0 | 1, candidate
 }
 
 /**
- * Maximum error per difficulty. Angle error in degrees,
- * velocity error as a fraction.
+ * Represents an error added to CPU throws.
+ * Angle error in degrees, velocity as a fraction.
+ * Dampener reduces the effect of a randomly selected
+ * error so that consecutive throws tend to get more
+ * accurate.
  */
-const THROW_ERRORS: Record<CPUDifficulty, Throw> = {
-    Easy: { angle: 6, velocity: 0.12 },
-    Medium: { angle: 4, velocity: 0.06 },
-    Hard: { angle: 2, velocity: 0.03 },
-    Impossible: { angle: 0, velocity: 0 },
+interface ThrowError {
+    angle: number;
+    velocity: number;
+    dampener: number;
+}
+
+/**
+ * Maximum error per difficulty.
+ */
+const THROW_ERRORS: Record<CPUDifficulty, ThrowError> = {
+    Easy: { angle: 7, velocity: 0.14, dampener: 0.1 },
+    Medium: { angle: 4.5, velocity: 0.065, dampener: 0.1 },
+    Hard: { angle: 2.5, velocity: 0.035, dampener: 0.15 },
+    Impossible: { angle: 0, velocity: 0, dampener: 0 },
 };
 
 /**
@@ -151,12 +163,18 @@ function randomError(maximum: number): number {
     return (Math.random() * 2 - 1) * maximum;
 }
 
-function scaleWithError(candidate: Throw, difficulty: CPUDifficulty): Throw {
+function scaleWithError(
+    candidate: Throw, 
+    difficulty: CPUDifficulty, 
+    attempt: number,
+): Throw {
     const error = THROW_ERRORS[difficulty];
 
-    const angle = Math.round(candidate.angle + randomError(error.angle));
+    const dampener = 1 - Math.min(1, attempt * error.dampener);
+
+    const angle = Math.round(candidate.angle + randomError(error.angle) * dampener);
     const velocity = Math.round(
-        candidate.velocity * (1 + randomError(error.velocity)),
+        candidate.velocity * (1 + randomError(error.velocity) * dampener),
     );
 
     return {
@@ -195,7 +213,8 @@ function centerThrow(
 export function calculateThrow(
     state: GameState,
     playerNumber: 0 | 1,
-    difficulty: CPUDifficulty
+    difficulty: CPUDifficulty,
+    attempt: number,
 ): Throw {
     let bestDrillThrow: Throw | null = null;
     let bestDrillSamples = Number.MAX_SAFE_INTEGER;
@@ -208,7 +227,7 @@ export function calculateThrow(
             if (result.kind === "directHit") {
                 const centeredCandidate = centerThrow(state, playerNumber, candidate);
 
-                return scaleWithError(centeredCandidate, difficulty);
+                return scaleWithError(centeredCandidate, difficulty, attempt);
             }
 
             if (result.kind === "drillHit" && (bestDrillSamples > result.samples)) {
@@ -223,7 +242,7 @@ export function calculateThrow(
             return bestDrillThrow;
         }
 
-        return scaleWithError(bestDrillThrow, difficulty);
+        return scaleWithError(bestDrillThrow, difficulty, attempt);
     }
 
     return FALLBACK_THROW;
