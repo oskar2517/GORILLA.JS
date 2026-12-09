@@ -13,6 +13,7 @@ export interface Building {
 }
 
 export interface GameState {
+    round: number;
     gravity: number;
     wind: number;
     players: [Gorilla, Gorilla];

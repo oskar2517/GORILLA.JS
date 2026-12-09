@@ -44,6 +44,7 @@ import type {
 
 function createGameState(gravity: number): GameState {
     return {
+        round: 0,
         gravity,
         wind: 0,
         players: [
@@ -637,6 +638,8 @@ export async function startGame(
     let turnNumber = 0;
 
     for (let round = 0; round < gameInputs.rounds; round++) {
+        state.round = round;
+
         await players[0].synchronize(`round-${round}`);
 
         clearScreen(ctx, COLOR_SKY);
