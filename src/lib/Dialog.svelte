@@ -6,7 +6,7 @@
         children: Snippet;
     }
 
-    const {title, children} = $props();
+    const { title, children } = $props();
 </script>
 
 <div class="dialog">
@@ -39,5 +39,11 @@
     .content {
         border: solid 5px var(--color-black);
         padding: 15px 25px;
+    }
+
+    @media (max-width: 700px) {
+        .content {
+            border-width: 3px;
+        }
     }
 </style>

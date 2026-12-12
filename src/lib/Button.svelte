@@ -31,6 +31,12 @@
         }
     }
 
+    @media (max-width: 2000px) {
+        .button {
+            margin: 30px auto;
+        }
+    }
+
     @media (max-width: 700px) {
         .button {
             width: min(100%, 320px);

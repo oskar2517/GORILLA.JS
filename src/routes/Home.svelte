@@ -14,12 +14,13 @@
 <View>
     <img class="gorilla" src={gorilla} alt="gorilla" />
 
-    <Comment
-        >This website allows you to play a recreation of the classic DOS/QBasic
-        game Gorillas.</Comment
-    >
-    <Comment>You can play either against a local or an online opponent.</Comment
-    >
+    <Comment>
+        This website allows you to play a recreation of the classic DOS/QBasic
+        game Gorillas.
+    </Comment>
+    <Comment>
+        You can play either against a local or an online opponent.
+    </Comment>
     <Comment></Comment>
     <Comment>Select how you want to play:</Comment>
 
@@ -52,7 +53,7 @@
         margin: 20px auto;
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 2000px) {
         .gorilla {
             height: 140px;
             margin: 12px auto 20px;
