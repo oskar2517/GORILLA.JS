@@ -141,8 +141,8 @@ interface ThrowError {
  */
 const THROW_ERRORS: Record<CPUDifficulty, ThrowError> = {
     Easy: { angle: 7, velocity: 0.14, dampener: 0.1 },
-    Medium: { angle: 4.5, velocity: 0.065, dampener: 0.1 },
-    Hard: { angle: 2.5, velocity: 0.035, dampener: 0.15 },
+    Medium: { angle: 5.5, velocity: 0.1, dampener: 0.1 },
+    Hard: { angle: 4.5, velocity: 0.065, dampener: 0.16 },
     Impossible: { angle: 0, velocity: 0, dampener: 0 },
 };
 
