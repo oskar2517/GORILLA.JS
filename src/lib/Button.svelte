@@ -35,6 +35,11 @@
         .button {
             margin: 30px auto;
         }
+
+
+        .button:not(:disabled):hover {
+            box-shadow: 10px 10px 0px 1px var(--color-black);
+        }
     }
 
     @media (max-width: 700px) {
@@ -43,10 +48,6 @@
             margin: 24px auto;
             padding: 14px 18px;
             font-size: 20px;
-        }
-
-        .button:not(:disabled):hover {
-            box-shadow: 10px 10px 0px 1px var(--color-black);
         }
     }
 </style>
